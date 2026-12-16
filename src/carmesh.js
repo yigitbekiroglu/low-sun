@@ -13,7 +13,6 @@ const GROUPES = [['deck_lip', 6], ['hood_scoop', 5], ['front_bumper', 1], ['rear
 const NG = 9;
 function groupeDansCoque(cx, cy, cz, nx, ny) {
   if (ny > 0.45 && Math.abs(cx) < 0.79 && cy > 0.74 && cz > 1.00 && cz < 2.17) return 5;
-  if (ny > 0.45 && Math.abs(cx) < 0.73 && cy > 0.83 && cz < -1.60 && cz > -2.22) return 6;
   if (Math.abs(nx) > 0.45 && Math.abs(cx) > 0.76 && cy > 0.27 && cy < 1.30 && cz > -0.42 && cz < 0.72) return cx < 0 ? 7 : 8;
   return 0;
 }

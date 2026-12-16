@@ -1188,7 +1188,7 @@ function gatherCars() {
   // <<< CARREFOUR
   drawList.length = 0;
   engList.length = 0;      // ENGINS
-  drawList.push({ s: p.s, d: p.d, heading: a.th + p.yaw + p.slip, yawRel: p.yaw + p.slip, roll: p.roll, pitch: -p.pitch, wheel: p.wheel, brake: p.brake, steer: p.steer, v: p.v, hero: 1, paint: [0.009, 0.205, 0.192] /* RÉALISME vert d'eau un peu plus clair, comme la vidéo S1 (avant 0.004, 0.165, 0.155) */, paint2: [0.80, 0.74, 0.60], stripes: 1, th: a.th, shape: SHAPES[0] });
+  drawList.push({ s: p.s, d: p.d, heading: a.th + p.yaw + p.slip, yawRel: p.yaw + p.slip, roll: p.roll, pitch: -p.pitch, wheel: p.wheel, brake: p.brake, steer: p.steer, v: p.v, hero: 1, paint: [0.27, 0.46, 0.80], paint2: [0.27, 0.46, 0.80], stripes: 1, th: a.th, shape: SHAPES[0] });
   // >>> CRASH
   crash.decorateHero(drawList[0], a);
   // <<< CRASH

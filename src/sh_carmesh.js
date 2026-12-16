@@ -485,8 +485,8 @@ void main(){
   } else if (m < 5.5) {
     // Cabochons rouges. Prismes radiaux, anneaux de Fresnel et filament.
     // Les coordonnées de repos continuent de suivre les déformations.
-    float feu=step(vRest.z,-1.78)*step(abs(vRest.x),.75);
-    vec2 q=vec2(abs(vRest.x)-(abs(vRest.x)<.5?.399:.6),vRest.y-.710)/.080;
+    float feu=step(vRest.z,-1.5)*step(.6,vRest.y);
+    vec2 q=vec2(.5,0.);
     float r=length(q);
     float detail=1.-smoothstep(.005,.019,gPx);
     float facets=sin(18.*atan(q.y,q.x+.0001))*sin(r*44.)*detail;
@@ -536,6 +536,7 @@ void main(){
       // Finition diamantée des branches et bord poli à l'extérieur.
       vec3 lathe=(.045+.15*rim+vec3(.3,.32,.35)*amb)*finish;
       col += lathe + smoothstep(.52,.96,abs(n.x))*vec3(.09,.087,.076);
+      col *= .32;
     } else if (vRest.z< -2.38 && ax < .197 && vRest.y>.39 && vRest.y<.53) {
       col *= .11;
     }
