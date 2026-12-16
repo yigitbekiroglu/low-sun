@@ -882,86 +882,96 @@ export class World {
   }
 
   genLeft(b) {
+    // AKYAZI : la rangée du boulevard reprend, en plus simple, les immeubles d'habitation du front de mer d'Ordu (Akyazı) :
+    // quatre à sept étages, enduit blanc, crème ou beige, bandeaux bruns, balcons vitrés, large débord de toit, jardin clos.
     const rng = mulberry32(b * 9973 + 17);
     const S0 = b * CFG.block, S1 = S0 + CFG.block;
     const dF = -14.2;
+    const SIVA = [[0.883, 0.851, 0.782], [0.820, 0.767, 0.652], [0.730, 0.652, 0.517], [0.680, 0.639, 0.573], [0.797, 0.723, 0.605], [0.632, 0.554, 0.426], [0.867, 0.812, 0.723], [0.701, 0.511, 0.389], [0.592, 0.619, 0.586]];
+    const AHSAP = [[0.148, 0.076, 0.038], [0.259, 0.145, 0.066], [0.066, 0.038, 0.025], [0.198, 0.145, 0.101], [0.330, 0.201, 0.106]];
+    const KIREMIT = [[0.280, 0.066, 0.033], [0.198, 0.055, 0.030], [0.359, 0.101, 0.048]];
+    const TABELA = [[0.442, 0.038, 0.025], [0.019, 0.114, 0.259], [0.024, 0.160, 0.066], [0.586, 0.330, 0.019], [0.038, 0.038, 0.038]];
+    const pick = (a) => a[Math.floor(rng() * a.length)];
     let s = S0 + 1 + rng() * 3;
     for (let guard = 0; guard < 12; guard++) {
-      let w = 15 + rng() * 15;
+      let w = 16 + rng() * 12;
       if (s + w > S1 - 1) w = S1 - 1 - s;
       if (w < 11) break;
       const sc = s + w / 2;
       const cross = Math.round(sc / CFG.cross) * CFG.cross;
       if (Math.abs(sc - cross) < w / 2 + 9) { s += w + 2; continue; }
       const t = rng(), seed = rng();
-      const col = PASTEL[Math.floor(rng() * PASTEL.length)];
-      const acc = Math.floor(rng() * 6);
-      const pale = col.map(c => lerp(c, 0.85, 0.45));
-      if (t < 0.70) {
-        const floors = 2 + Math.floor(rng() * 3);
-        const H = floors * 3.3 + 0.9, depth = 14 + rng() * 6;
-        /* >>> CASSE */ this.objet('immeuble', sc, dF); /* <<< CASSE */
-        this.addBox(sc, dF - depth / 2, 0, w, H, depth, 0, col, seed, floors, acc);
+      const col = pick(SIVA), trim = pick(AHSAP);
+      const acc = rng() < 0.75 ? 0 : 3;
+      const pale = col.map(c => c + (0.85 - c) * 0.45);
+      const bati = t < 0.88, blok = t >= 0.50;
+      if (bati) {
+        const fh = blok ? 3.2 : 3.3;
+        const floors = blok ? 5 + Math.floor(rng() * 3) : 4 + Math.floor(rng() * 2);
+        const H = floors * fh + (blok ? 1.0 : 0.9), depth = 14 + rng() * 6;
+        const d0 = blok ? dF - 1.5 : dF;
+        const bant = rng() < 0.55 ? trim : WHITE;
+        /* >>> CASSE */ this.objet('immeuble', sc, d0); /* <<< CASSE */
+        this.addBox(sc, d0 - depth / 2, 0, w, H, depth, blok ? 1 : 0, col, seed, floors, acc);
         /* >>> CASSE */ this.objet(); /* <<< CASSE */
-        for (let f = 0; f < floors; f++) this.addBox(sc, dF + 0.42, f * 3.3 + 2.64, w - 1.0, 0.20, 0.95, 6, WHITE, 0.5);
-        if (floors >= 2 && rng() < 0.65) {
+        if (blok) {
+          // balcons filants : dalle, garde-corps, et une travée sur deux fermée par un vitrage (« cam balkon »)
+          const camli = rng() < 0.7, cote = rng() < 0.5 ? -1 : 1, bw = (w - 0.8) * 0.42;
+          for (let f = 1; f < floors; f++) {
+            this.addBox(sc, d0 + 0.65, f * fh - 0.02, w - 0.8, 0.24, 1.4, 6, bant, 0.5);
+            this.addBox(sc, d0 + 1.33, f * fh + 0.22, w - 0.8, 1.0, 0.04, 10, [0.05, 0.05, 0.055], 0.5);
+            if (camli && (f + guard) % 3 !== 0) {
+              const bx = sc + cote * (w - 0.8 - bw) * 0.5;
+              this.addBox(bx, d0 + 1.30, f * fh + 1.22, bw, fh - 1.26, 0.05, 11, [0.30, 0.35, 0.36], 0.2);
+              for (let k = 0; k <= 3; k++) this.addBox(bx - bw / 2 + k * bw / 3, d0 + 1.32, f * fh + 0.22, 0.07, fh - 0.26, 0.07, 6, WHITE, 0.5);
+            }
+          }
+        } else {
+          // bandeau à chaque plancher, puis deux piles de balcons en saillie, vitrés une fois sur deux
+          for (let f = 0; f < floors; f++) this.addBox(sc, dF + 0.42, f * 3.3 + 2.64, w - 1.0, 0.20, 0.95, 6, bant, 0.5);
           const nb = 1 + Math.floor(rng() * 2), iron = [0.05, 0.05, 0.055];
           for (let i = 0; i < nb; i++) {
-            const bx = sc + (i - (nb - 1) / 2) * w * 0.46 + (rng() - 0.5) * 1.2;
+            const bx = sc + (i - (nb - 1) / 2) * w * 0.46 + (rng() - 0.5) * 1.2, cam = rng() < 0.5;
             for (let f = 1; f < floors; f++) {
               const y = f * 3.3 + 0.62;
-              this.addBox(bx, dF + 0.62, y, 2.9, 0.12, 1.24, 6, WHITE, 0.5);
-              this.addBox(bx, dF + 1.22, y + 0.12, 2.9, 0.98, 0.04, 10, iron, 0.5);
-              this.addBox(bx - 1.43, dF + 0.62, y + 0.12, 0.04, 0.98, 1.24, 10, iron, 0.5);
-              this.addBox(bx + 1.43, dF + 0.62, y + 0.12, 0.04, 0.98, 1.24, 10, iron, 0.5);
+              this.addBox(bx, dF + 0.62, y, 3.2, 0.12, 1.24, 6, WHITE, 0.5);
+              if (cam) {
+                this.addBox(bx, dF + 1.20, y + 0.12, 3.2, 1.9, 0.05, 11, [0.30, 0.35, 0.36], 0.2);
+                for (const o of [-1.58, 0, 1.58]) this.addBox(bx + o, dF + 1.21, y + 0.12, 0.07, 1.9, 0.07, 6, trim, 0.5);
+              } else {
+                this.addBox(bx, dF + 1.22, y + 0.12, 3.2, 0.98, 0.04, 10, iron, 0.5);
+                this.addBox(bx - 1.58, dF + 0.62, y + 0.12, 0.04, 0.98, 1.24, 10, iron, 0.5);
+                this.addBox(bx + 1.58, dF + 0.62, y + 0.12, 0.04, 0.98, 1.24, 10, iron, 0.5);
+              }
             }
           }
         }
-        if (rng() < 0.55) {
-          const fw = 2.2 + rng() * 2.2, off = (rng() - 0.5) * w * 0.35;
-          this.addBox(sc + off, dF + 0.15, 0, fw, H + 1.4 + rng() * 1.8, 1.1, 6, col.map((c, i) => lerp(c, [0.72, 0.30, 0.30, 0.25, 0.58, 0.55][(acc * 3 + i) % 6], 0.55)), rng());
-        }
-        /* >>> CASSE */ this.objet('marquise', sc, dF); /* <<< CASSE */
-        if (rng() < 0.8) this.addBox(sc + (rng() - 0.5) * w * 0.2, dF + 1.15, 2.92, w * (0.35 + rng() * 0.3), 0.22, 2.3, 6, WHITE, rng());
-        /* >>> CASSE */ this.objet('auvent', sc, dF); /* <<< CASSE */
-        if (rng() < 0.6) this.addBox(sc - w * 0.25 + rng() * w * 0.5, dF + 0.80, 2.34, w * (0.25 + rng() * 0.2), 0.12, 1.5, 8, AWN[Math.floor(rng() * AWN.length)], rng());
-        /* >>> CASSE */ this.objet('neon', sc, dF); /* <<< CASSE */
-        if (rng() < 0.55) {
-          const nc = NEON[Math.floor(rng() * NEON.length)], nx = sc + (rng() - 0.5) * w * 0.7;
-          this.addBox(nx, dF + 0.12, 3.6, 0.12, Math.max(1.5, H - 5.2), 0.12, 5, nc, 0.5);
-          if (rng() < 0.5) this.addBox(nx + 0.45, dF + 0.12, 3.6, 0.12, Math.max(1.5, H - 6.2), 0.12, 5, nc, 0.5);
-        }
+        // rez-de-chaussée : marquise, store et enseigne sobres (cafés et commerces du boulevard)
+        /* >>> CASSE */ this.objet('marquise', sc, d0); /* <<< CASSE */
+        if (rng() < 0.6) this.addBox(sc + (rng() - 0.5) * w * 0.2, d0 + 1.15, 2.92, w * (0.35 + rng() * 0.3), 0.22, 2.3, 6, WHITE, rng());
+        /* >>> CASSE */ this.objet('auvent', sc, d0); /* <<< CASSE */
+        if (rng() < 0.5) this.addBox(sc - w * 0.25 + rng() * w * 0.5, d0 + 0.80, 2.34, w * (0.25 + rng() * 0.2), 0.12, 1.5, 8, AWN[Math.floor(rng() * AWN.length)], rng());
+        /* >>> CASSE */ this.objet('enseigne', sc, d0); /* <<< CASSE */
+        if (rng() < 0.5) this.addBox(sc + (rng() - 0.5) * w * 0.5, d0 + 0.05, 3.05, 2.4 + rng() * 2.6, 0.46, 0.06, 6, pick(TABELA), 0.5);
         /* >>> CASSE */ this.objet(); /* <<< CASSE */
-        for (let i = 0; i < 2; i++) this.addBox(sc + (rng() - 0.5) * w * 0.7, dF - depth * (0.25 + rng() * 0.5), H, 1.2 + rng() * 1.6, 0.8 + rng() * 0.8, 1.2 + rng() * 1.4, 6, [0.36, 0.35, 0.33], rng());
-        /* >>> CASSE */ this.objet('enseigne', sc, dF); /* <<< CASSE */
+        // toit : débord sombre, puis volume de tuiles en retrait, ou terrasse à acrotère avec chauffe-eau solaires
+        const dC = d0 - depth / 2;
+        this.addBox(sc, dC, H, w + 1.7, 0.26, depth + 1.7, 6, trim.map(c => c * 0.7), rng());
         if (rng() < 0.6) {
-          const nc = NEON[Math.floor(rng() * NEON.length)];
-          this.addBox(sc + (rng() - 0.5) * w * 0.5, dF + 0.05, 3.05, 2.0 + rng() * 2.2, 0.42, 0.06, 5, nc.map(c => c * 0.42), 0.5);
+          const tuile = pick(KIREMIT);
+          this.addBox(sc, dC, H + 0.26, w * 0.86, 0.55, depth * 0.86, 6, tuile, rng());
+          this.addBox(sc, dC, H + 0.81, w * 0.52, 0.50, depth * 0.52, 6, tuile.map(c => c * 0.9), rng());
+        } else {
+          this.addBox(sc, dC, H + 0.26, w - 0.4, 0.55, depth - 0.4, 6, col, rng());
+          this.addBox(sc - w * 0.2, dC, H + 0.81, w * 0.28, 2.3, depth * 0.35, 6, col, rng());
+          const ng = 1 + Math.floor(rng() * 3);
+          for (let i = 0; i < ng; i++) {
+            const gs = sc + w * (0.05 + 0.13 * i), gd = d0 - 2.2 - rng() * 2;
+            this.addBox(gs, gd, H + 0.81, 1.1, 0.5, 1.9, 6, [0.03, 0.04, 0.07], 0.3);
+            this.addBox(gs, gd - 1.15, H + 1.05, 1.2, 0.46, 0.46, 6, [0.62, 0.63, 0.64], 0.3);
+          }
         }
-        /* >>> CASSE */ this.objet(); /* <<< CASSE */
-        this.addBox(sc + (rng() - 0.5) * w * 0.5, dF - depth * 0.3, H + 0.5, 0.10, 3.4 + rng() * 2.5, 0.10, 6, [0.20, 0.20, 0.20], rng());
-        if (rng() < 0.45) this.addBox(sc - w * 0.3, dF - depth * 0.5, H, 2.0, 1.9, 2.0, 6, [0.30, 0.25, 0.20], rng());
-        if (floors >= 3 && rng() < 0.4) this.addBox(sc, dF - depth * 0.5, H, w * 0.5, 2.7, depth * 0.5, 6, col, rng());
-        this.addBox(sc + w * 0.18, dF - depth * 0.6, H, 3.0, 1.6, 3.0, 6, [0.32, 0.31, 0.30], rng());
-      } else if (t < 0.88) {
-        const floors = 6 + Math.floor(rng() * 5);
-        const H = floors * 3.2 + 1.0, depth = 16 + rng() * 4;
-        const c2 = [PASTEL[6], PASTEL[8], PASTEL[5], PASTEL[3], PASTEL[7]][Math.floor(rng() * 5)];
-        /* >>> CASSE */ this.objet('immeuble', sc, dF - 1.5); /* <<< CASSE */
-        this.addBox(sc, dF - 1.5 - depth / 2, 0, w, H, depth, 1, c2, seed, floors, acc);
-        /* >>> CASSE */ this.objet(); /* <<< CASSE */
-        for (let f = 1; f < floors; f++) {
-          this.addBox(sc, dF - 1.5 + 0.65, f * 3.2 - 0.02, w - 0.8, 0.24, 1.4, 6, WHITE, 0.5);
-          this.addBox(sc, dF - 1.5 + 1.33, f * 3.2 + 0.22, w - 0.8, 1.0, 0.04, 10, [0.05, 0.05, 0.055], 0.5);
-        }
-        this.addBox(sc - w * 0.2, dF - 1.5 - depth * 0.5, H, w * 0.3, 2.6, depth * 0.4, 6, c2, rng());
-        if (rng() < 0.5) {
-          this.addBox(sc + w * 0.1, dF - 2.2, H + 1.3, w * 0.5, 3.0, 0.24, 8, AWN[Math.floor(rng() * AWN.length)], rng());
-          for (const o of [-0.2, 0.2]) this.addBox(sc + w * (0.1 + o), dF - 2.5, H, 0.14, 1.4, 0.14, 6, [0.15, 0.15, 0.15], 0.2);
-        }
-        /* >>> CASSE */ this.objet('auvent', sc, dF - 1.5); /* <<< CASSE */
-        this.addBox(sc, dF - 1.5 + 0.9, 2.55, w * 0.8, 0.12, 1.7, 8, AWN[Math.floor(rng() * AWN.length)], rng());
-        /* >>> CASSE */ this.objet(); /* <<< CASSE */
+        this.addBox(sc + (rng() - 0.5) * w * 0.5, dC, H + 0.8, 0.08, 2.6 + rng() * 2.0, 0.08, 6, [0.20, 0.20, 0.20], rng());
       } else {
         const n = 2 + Math.floor(rng() * 3);
         for (let i = 0; i < n; i++) this.addPalm(s + 2 + rng() * (w - 4), -15 - rng() * 9, this.curbH(sc), 7 + rng() * 5, rng() * 6.28, (rng() - 0.5) * 1.6, (rng() - 0.5) * 1.6, 0.85 + rng() * 0.2);
@@ -969,7 +979,7 @@ export class World {
       }
       // muret pastel, haies, petit palmier de jardin
       const gap = 1.4 + rng() * 1.2, wl = w / 2 - gap - 0.4;
-      const terrasse = t < 0.70 && rng() < 0.5;
+      const terrasse = bati && rng() < 0.35;
       if (terrasse) {
         // terrasse de café : parasols crème, tables, chaises, clients assis, bacs de verdure aux deux bouts
         const yc = this.curbH(sc), nt = Math.max(2, Math.floor((w - 3) / 3.6));
@@ -1012,22 +1022,25 @@ export class World {
       s += w + 1.5 + rng() * 4;
       if (s > S1 - 11) break;
     }
-    // tours de la deuxième et de la troisième ligne
+    // AKYAZI : deuxième et troisième lignes, des immeubles d'habitation plus hauts au lieu des tours de verre
     const n2 = 1 + (rng() < 0.65 ? 1 : 0);
     for (let i = 0; i < n2; i++) {
       const sc = S0 + (i + 0.2 + rng() * 0.6) * CFG.block / n2;
-      const floors = 14 + Math.floor(rng() * 20), style = rng() < 0.5 ? 2 : 3;
-      const w = 22 + rng() * 14, depth = 20 + rng() * 6, H = floors * (style === 2 ? 3.6 : 3.3) + 2;
-      const dC = -38 - rng() * 12 - depth / 2;
-      this.addBox(sc, dC, 0, w, H, depth, style, style === 2 ? TOWER[Math.floor(rng() * TOWER.length)] : WHITE, rng(), floors, 0);
-      this.addBox(sc, dC, H, w * 0.35, 3.5, depth * 0.4, 6, [0.42, 0.41, 0.39], rng());
+      const floors = 6 + Math.floor(rng() * 4);
+      const w = 20 + rng() * 12, depth = 16 + rng() * 6, H = floors * 3.2 + 1.0;
+      const dC = -38 - rng() * 12 - depth / 2, c2 = pick(SIVA);
+      this.addBox(sc, dC, 0, w, H, depth, 1, c2, rng(), floors, 0);
+      this.addBox(sc, dC, H, w + 1.6, 0.3, depth + 1.6, 6, pick(AHSAP).map(c => c * 0.7), rng());
+      this.addBox(sc, dC, H + 0.3, w * 0.8, 0.7, depth * 0.8, 6, pick(KIREMIT), rng());
     }
     const n3 = 1 + (rng() < 0.5 ? 1 : 0);
     for (let i = 0; i < n3; i++) {
       const sc = S0 + rng() * CFG.block;
-      const floors = 18 + Math.floor(rng() * 26), style = rng() < 0.6 ? 2 : 3;
-      const w = 26 + rng() * 16, depth = 24 + rng() * 8, H = floors * 3.5 + 2;
-      this.addBox(sc, -95 - rng() * 120, 0, w, H, depth, style, style === 2 ? TOWER[Math.floor(rng() * TOWER.length)] : WHITE, rng(), floors, 0);
+      const floors = 8 + Math.floor(rng() * 5);
+      const w = 22 + rng() * 14, depth = 18 + rng() * 8, H = floors * 3.2 + 1.0;
+      const dC = -95 - rng() * 120;
+      this.addBox(sc, dC, 0, w, H, depth, 1, pick(SIVA), rng(), floors, 0);
+      this.addBox(sc, dC, H, w + 1.6, 0.9, depth + 1.6, 6, pick(KIREMIT), rng());
     }
     // parcmètres, bornes à incendie, feux aux carrefours
     for (let s2 = Math.ceil(S0 / 8) * 8; s2 < S1; s2 += 8) {
