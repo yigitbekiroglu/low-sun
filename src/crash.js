@@ -9,7 +9,7 @@ import { CAR_PAINTS, CFG, JCT, jctDist } from './world.js';
 import { G, HL, HW, FL, FW, HC, BOXY, BOXH, WALL, WHEELS, mkRigid, derive, setUpright, integrate, resolve, resolveFixe, obb, energy, lowest, contacts, overlap } from './crash_phys.js';
 import { CrashCam } from './crash_cam.js';
 // >>> DEMAIN-VISUEL couleur de la poussière soulevée par un gros choc, selon le monde
-import { MONDE } from './monde.js';
+import { MONDE, ORIGINAL } from './monde.js';
 const POUSS = { cote: [0.62, 0.54, 0.42], port: [0.46, 0.43, 0.40], canyon: [0.66, 0.40, 0.25], neon: [0.30, 0.28, 0.32] }[MONDE.id] || [0.56, 0.52, 0.46];
 // <<< DEMAIN-VISUEL
 import { cageCede, cagePose, cageEchelle } from './cage.js';      // CAGE
@@ -240,7 +240,7 @@ export class Crash {
   // voiture intacte ou garée, vue comme un obstacle fixe dans sa file
   kin(i) { return this._kin[i] || (this._kin[i] = { cs: 0, cd: 0, s: 0, d: 0, yaw: 0, eL: FL, eW: FW, y: HC, cy: BOXY, eY: BOXH, vs: 0, vd: 0, upY: 1, shape: 0, dm: this.dm0 || (this.dm0 = mkDamage()), R: new Float64Array([1, 0, 0, 0, 1, 0, 0, 0, 1]) }); }
   kinOf(t) { const k = this.kin(this.kinN++), f = t.dir > 0 ? 1 : -1; this.kinG(k, t.type); k.cs = k.s = t.s; k.cd = k.d = t.d; k.yaw = f > 0 ? 0 : Math.PI; k.vs = t.cur * t.dir; k.shape = t.shape; k.R[0] = k.R[8] = f; k.R[2] = k.R[6] = 0; if (k.g) k.cs = t.s + k.zm * f; return k; }
-  kinOfParked(p) { const k = this.kin(this.kinN++); this.kinG(k, ''); k.cs = k.s = p.s; k.cd = k.d = p.d; k.yaw = Math.PI; k.vs = 0; k.shape = p.shape; k.R[0] = k.R[8] = -1; k.R[2] = k.R[6] = 0; return k; }
+  kinOfParked(p) { const k = this.kin(this.kinN++); this.kinG(k, ''); k.cs = k.s = p.s; k.cd = k.d = p.d; k.yaw = p.d > 0 ? 0 : Math.PI; k.vs = 0; k.shape = p.shape; k.R[0] = k.R[8] = p.d > 0 ? 1 : -1; k.R[2] = k.R[6] = 0; return k; }
   // >>> ENGINS gabarit d'un proxy (les proxys sont réutilisés : on remet tout à chaque fois)
   kinG(k, type) {
     const E = type && type !== 'auto' ? ENGINS[type] : null;
@@ -328,7 +328,7 @@ export class Crash {
       if (c.laneT > 0) c.laneT -= dt;
       if (c.dir > 0) {
         // une fois déboîté on ne revient pas tout de suite : pas de va-et-vient entre les files
-        if (!(c.laneT > 0) && ((og < 46 && c.cur > 2) || (c.blockT || 0) > 1.0)) {
+        if (!ORIGINAL && !(c.laneT > 0) && ((og < 46 && c.cur > 2) || (c.blockT || 0) > 1.0)) {
           const other = c.lane === 0 ? 1 : 0;
           if (this.laneFree(c.s + 6, laneD(other), 15, c)) { c.lane = other; c.blockT = 0; c.obsGap = 1e9; c.laneT = 5; ctr = laneD(other); this.stats.ecarts++; }
         }
@@ -1131,7 +1131,7 @@ export class Crash {
   bodyOfParked(k) {
     const b = this.mkBody('garee', k.shape);
     b.s = k.s; b.d = k.d; b.paint = k.paint; b.parkK = Math.round((k.s - 3.3) / 6.6);
-    setUpright(b, Math.PI);
+    setUpright(b, k.d > 0 ? 0 : Math.PI);
     this.parkedGone.add(b.parkK); this.parkS = -1e9; this.bodies.push(b);
     return b;
   }
@@ -2702,7 +2702,7 @@ export class Crash {
     if (!Number.isFinite(s)) s = 40;
     let ok = false;
     for (let t = 0; t < 14 && !ok; t++) {
-      for (const dd of [Math.abs(pb.d - 5.45) < Math.abs(pb.d - 1.95) ? 5.45 : 1.95, 1.95, 5.45]) {
+      for (const dd of [!ORIGINAL && Math.abs(pb.d - 5.45) < Math.abs(pb.d - 1.95) ? 5.45 : 1.95, 1.95, 5.45]) {
         if (this.laneFree2(s, dd, 9) && this.laneFree2(s + 17, dd, 9)) { d = dd; ok = true; break; }
       }
       if (!ok) s += 10;

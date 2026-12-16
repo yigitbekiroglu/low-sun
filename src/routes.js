@@ -40,7 +40,7 @@ export const ROUTES = {
   // LOW SUN COAST : boulevard de bord de mer, asphalte délavé par le soleil et le sel, sable qui déborde côté plage,
   // fissures colmatées, double jaune fané, plots, passages piétons en bandes larges
   cote: { ton: [1.06, 1.0, 0.93], age: 0.55, agg: 0.35, serpents: 0.75, ornieres: 0.25, huile: 0.30, fissures: 0.30, joints: 0.4, gomme: 0.35, /* SOL */ poussiere: [0.62, 0.52, 0.40], pq: 0.95, pl: 1.4, pcote: 1, voile: 0.10,
-    usure: 0.55, cAxe: [0.52, 0.36, 0.07], zebre: 1 },
+    usure: 0.55, axe: 1, cAxe: [0.50, 0.49, 0.46], zebre: 1 },
   // NEON BAY : asphalte noir presque neuf, flaques dans les ornières, terre-plein peint hachuré, peinture fraîche et brillante
   neon: { huile: 0.45, fissures: 0.15, joints: 0.3, gomme: 0.35, miroir: 1, cHuile: [0.012, 0.012, 0.016], /* SOL */ ton: [0.92, 0.94, 1.0], age: 0.0, agg: 0.15, serpents: 0.2, ornieres: 0.55, flaques: 0.75, axe: 4, cAxe: [0.55, 0.38, 0.05], usure: 0.12,
     tiret: [9, 3], zebre: 2, poussiere: [0.10, 0.10, 0.11], pq: 0.0 },

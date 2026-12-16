@@ -39,7 +39,7 @@ import { Scenery } from './scenery.js';
 import { Casse } from './casse.js';
 // <<< CASSE
 // >>> MONDES choix du monde (?monde=, touche N, bouton Vue de la manette, bouton à l'écran)
-import { MONDE, MONDES, changerMonde, allerMonde } from './monde.js';
+import { MONDE, MONDES, changerMonde, allerMonde, ORIGINAL } from './monde.js';
 // <<< MONDES
 // >>> NIVEAUX carrefours de crash (?mode=carrefour&niveau=N, touche J)
 import { Niveaux, VIT_COMPTE } from './niveaux.js';
@@ -117,7 +117,7 @@ score.onFin = () => {
   if (world.scenario) return;
   const k = 1 + Math.floor(Math.random() * 14), ou = [-640, -330, 130, 470][Math.floor(Math.random() * 4)];
   const s = k * JCT + ou;
-  world.p.s = s < 40 ? s + JCT : s; world.p.d = Math.random() < 0.5 ? 1.95 : 5.45;
+  world.p.s = s < 40 ? s + JCT : s; world.p.d = ORIGINAL || Math.random() < 0.5 ? 1.95 : 5.45;
   if (crash.pb) { crash.pb.s = world.p.s; crash.pb.d = world.p.d; }
   world.restartTraffic();
   cam.d = world.p.d;
@@ -580,7 +580,7 @@ function demoStart() {
   if (!DEMO_OK || demo.on) return;
   if (crash.playerDyn || crash.fadePhase || crash.bodies.length) crash.clearAll();
   if (!crash.on) crash.setMode(true);
-  demo.on = true; demo.t = 0; demo.phase = 'drive'; demo.cleared = false; demo.force = false; bot.t = 1; bot.lane = world.p.d > 3.7 ? 5.45 : 1.95;
+  demo.on = true; demo.t = 0; demo.phase = 'drive'; demo.cleared = false; demo.force = false; bot.t = 1; bot.lane = !ORIGINAL && world.p.d > 3.7 ? 5.45 : 1.95;
   score.demo = true; demoBox.classList.add('on');
 }
 function demoScoreReset() {
@@ -629,7 +629,7 @@ function demoFrame(dt) {
     if (demo.t - demo.hitT > DEMO_AFTER && !crash.fadePhase && !demo.cleared) crash.fadePhase = 1;
     // au noir : on enlève les épaves sans casser le fondu, puis on repart
     if (crash.fadePhase === 2 && !demo.cleared) { const f = crash.fade; crash.clearAll(); crash.fade = f; crash.fadePhase = 2; demo.cleared = true; demoScoreReset(); }
-    if (demo.cleared && !crash.fadePhase) { demo.t = 0; demo.phase = 'drive'; demo.cleared = false; demo.force = false; bot.lane = world.p.d > 3.7 ? 5.45 : 1.95; bot.t = 1; }
+    if (demo.cleared && !crash.fadePhase) { demo.t = 0; demo.phase = 'drive'; demo.cleared = false; demo.force = false; bot.lane = !ORIGINAL && world.p.d > 3.7 ? 5.45 : 1.95; bot.t = 1; }
   }
 }
 function demoDrive() {
@@ -658,7 +658,7 @@ function readInput(dt) {
     bot.t -= dt;
     // le pilote automatique double les voitures plus lentes quand l'autre file est libre
     const devant = (lane) => { let g = 1e9; for (const c of world.traffic) if (c.dir > 0 && Math.abs(c.d - lane) < 1 && c.s > p.s - 7) g = Math.min(g, c.s - p.s); return g; };
-    const autre = bot.lane < 3 ? 5.45 : 1.95;
+    const autre = !ORIGINAL && bot.lane < 3 ? 5.45 : 1.95;
     if (bot.t < 0 && devant(bot.lane) < 24 + p.v * 1.2 && devant(autre) > devant(bot.lane) + 28) { bot.lane = autre; bot.t = 2.5; }
     input.steer = Math.max(-1, Math.min(1, (bot.lane - p.d) * 0.22 - p.yaw * 3.2));
     const vb = demo.on ? 27 : bot.speed;
@@ -668,7 +668,7 @@ function readInput(dt) {
     if (demo.on) {
       // la montée : plein gaz, on se faufile dans la file la plus dégagée (même celle d'en face) pour garder le choc pour la fin
       const gapL = (lane) => { let g = 1e9; for (const c of world.traffic) if (!c.body && Math.abs(c.d - lane) < 1.4 && c.s > p.s - 4) g = Math.min(g, (c.s - p.s) * (c.dir > 0 ? 1 : 0.45)); return g; };
-      let best = bot.lane; for (const l of [1.95, 5.45, -1.95]) if (gapL(l) > gapL(best) + 10) best = l;
+      let best = bot.lane; for (const l of (ORIGINAL ? [1.95, -1.95] : [1.95, 5.45, -1.95])) if (gapL(l) > gapL(best) + 10) best = l;
       bot.lane = best;
       input.steer = Math.max(-1, Math.min(1, (bot.lane - p.d) * 0.26 - p.yaw * 3.2));
       // balade rapide (~180 km/h) en slalom, puis plein gaz les dernières secondes
@@ -1196,7 +1196,7 @@ function gatherCars() {
   const autres = [];
   // DÉTAIL : un tirage par voiture (tir), pour que deux berlines de la même couleur n'aient ni la même plaque ni la même sellerie
   for (const c of world.traffic) if (c.s > p.s - 75 && c.s < p.s + 1480) autres.push({ s: c.s, d: c.d, dir: c.dir, yaw: c.yawV || 0 /* DOUBLER */, wheel: c.wheel, v: c.cur, paint: c.paint, shape: c.shape, tir: c._tir || 0.5, src: c /* ENGINS */ });
-  for (const c of world.parkedNear(parked)) autres.push({ s: c.s, d: c.d, dir: -1, wheel: 0, v: 0, paint: c.paint, shape: c.shape });      // garées : pas de tirage, pour qu'elles ne changent pas de plaque en devenant des épaves
+  for (const c of world.parkedNear(parked)) autres.push({ s: c.s, d: c.d, dir: c.d > 0 ? 1 : -1, wheel: 0, v: 0, paint: c.paint, shape: c.shape });      // garées : pas de tirage, pour qu'elles ne changent pas de plaque en devenant des épaves
   // >>> CARREFOUR voitures qui traversent
   for (const c of world.cross) {
     if (c.body) autres.push({ s: c.body.s, d: c.body.d, dir: 1, wheel: c.body.wheel, v: 0, paint: c.paint, shape: c.shape, body: c.body, tir: c._tir || 0.5, src: c /* ENGINS */ });

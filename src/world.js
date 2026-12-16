@@ -904,7 +904,7 @@ export class World {
       const col = pick(SIVA), trim = pick(AHSAP);
       const acc = rng() < 0.75 ? 0 : 3;
       const pale = col.map(c => c + (0.85 - c) * 0.45);
-      const bati = t < 0.80, blok = t >= 0.45;
+      const bati = t < 0.70, blok = t >= 0.38;
       const jy = this.curbH(sc);
       if (bati) {
         const fh = blok ? 3.2 : 3.3;
@@ -923,7 +923,7 @@ export class World {
             this.addBox(sc, d0 + 1.33, f * fh + 0.22, w - 0.8, 1.0, 0.04, 10, [0.05, 0.05, 0.055], 0.5);
             if (camli && (f + guard) % 3 !== 0) {
               const bx = sc + cote * (w - 0.8 - bw) * 0.5;
-              this.addBox(bx, d0 + 1.30, f * fh + 1.22, bw, fh - 1.26, 0.05, 11, [0.30, 0.35, 0.36], 0.2);
+              this.addBox(bx, d0 + 1.30, f * fh + 1.22, bw, fh - 1.26, 0.05, 6, [0.045, 0.07, 0.085], 0.2);
               for (let k = 0; k <= 3; k++) this.addBox(bx - bw / 2 + k * bw / 3, d0 + 1.32, f * fh + 0.22, 0.07, fh - 0.26, 0.07, 6, WHITE, 0.5);
             }
           }
@@ -937,7 +937,7 @@ export class World {
               const y = f * 3.3 + 0.62;
               this.addBox(bx, d0 + 0.62, y, 3.2, 0.12, 1.24, 6, WHITE, 0.5);
               if (cam) {
-                this.addBox(bx, d0 + 1.20, y + 0.12, 3.2, 1.9, 0.05, 11, [0.30, 0.35, 0.36], 0.2);
+                this.addBox(bx, d0 + 1.20, y + 0.12, 3.2, 1.9, 0.05, 6, [0.045, 0.07, 0.085], 0.2);
                 for (const o of [-1.58, 0, 1.58]) this.addBox(bx + o, d0 + 1.21, y + 0.12, 0.07, 1.9, 0.07, 6, trim, 0.5);
               } else {
                 this.addBox(bx, d0 + 1.22, y + 0.12, 3.2, 0.98, 0.04, 10, iron, 0.5);
@@ -985,11 +985,12 @@ export class World {
       /* >>> CASSE */ this.objet(); /* <<< CASSE */
       for (const sg of [-1, 1]) {
         const hl = w / 2 - 1.3;
-        this.addBox(sc + sg * (1.3 + hl / 2), -13.9, jy, hl, 1.7 + rng() * 0.5, 1.1, 7, col, rng());
+        if (bati) this.addBox(sc + sg * (1.3 + hl / 2), -13.9, jy, hl, 1.7 + rng() * 0.5, 1.1, 7, col, rng());
         if (rng() < 0.75) {
           const ts = sc + sg * (w / 2 - 1.5 - rng() * 2), td = -15.6 - rng() * 1.2, th = 3.0 + rng() * 1.6, cw = 3.6 + rng() * 1.6;
           this.addBox(ts, td, jy, 0.34, th + 0.4, 0.34, 6, [0.09, 0.065, 0.045], 0.3);
-          this.addBox(ts, td, jy + th, cw, 2.6 + rng(), cw, 7, col, rng());
+          this.addBox(ts, td, jy + th, cw * 0.66, 1.1, cw * 0.66, 7, col, rng());
+          this.addBox(ts, td, jy + th + 0.9, cw, 1.9 + rng(), cw, 7, col, rng());
           this.addBox(ts + 0.3, td - 0.2, jy + th + 2.4, cw * 0.62, 1.8 + rng(), cw * 0.62, 7, col, rng());
         }
       }
@@ -1000,6 +1001,16 @@ export class World {
         this.addBox(sc, -19.6, 3.1, cw + 1.6, 0.18, 11.5, 6, trim.map(c => c * 0.6), 0.4);
         for (let k = 0; k < 4; k++) this.addBox(sc - cw / 2 + k * cw / 3, -14.9, jy, 0.14, 3.1 - jy, 0.14, 6, sombre, 0.4);
         this.addBox(sc, -14.85, 2.55, cw * 0.5, 0.5, 0.08, 6, pick(TABELA), 0.5);
+        // tables sous la pergola, ouvertes sur le trottoir
+        const nt = Math.max(2, Math.floor(cw / 3.4));
+        for (let k = 0; k < nt; k++) {
+          const ts = sc - cw / 2 + (k + 0.5) * cw / nt, td = -16.3 + (rng() - 0.5) * 0.6;
+          this.addBox(ts, td, jy, 0.78, 0.74, 0.78, 6, [0.10, 0.085, 0.07], 0.2);
+          for (const sg of [-1, 1]) {
+            this.addBox(ts + sg * 0.78, td, jy, 0.42, 0.84, 0.42, 6, [0.16, 0.12, 0.09], 0.2);
+            if (rng() < 0.7) this.addPerson(ts + sg * 0.80, td + 0.02, jy, 1.30 + rng() * 0.08, rng(), 0);
+          }
+        }
       }
       if (terrasse) {
         // terrasse de café : parasols crème, tables, chaises, clients assis, bacs de verdure aux deux bouts
@@ -1063,6 +1074,12 @@ export class World {
       this.addBox(sc, dC, 0, w, H, depth, 1, pick(SIVA), rng(), floors, 0);
       this.addBox(sc, dC, H, w + 1.6, 0.9, depth + 1.6, 6, pick(KIREMIT), rng());
     }
+    // AKYAZI : collines boisées à l'arrière-plan (comme Boztepe derrière la ville), en trois gradins
+    for (let i = 0; i < 2; i++) {
+      const hs = S0 + (i + 0.5) * CFG.block / 2, k = hs / 170;
+      const hh = 42 + 36 * (0.5 + 0.5 * Math.sin(k * 1.7) * Math.cos(k * 0.6 + 1.3));
+      for (let j = 0; j < 3; j++) this.addBox(hs, -235 - j * 45, 0, CFG.block / 2 + 34, hh * (0.45 + 0.275 * j), 95, 7, [0, 0, 0], 0.05);
+    }
     // parcmètres, bornes à incendie, feux aux carrefours
     for (let s2 = Math.ceil(S0 / 8) * 8; s2 < S1; s2 += 8) {
       const cs = Math.abs(((s2 + 240) % 480 + 480) % 480 - 240);
@@ -1122,6 +1139,21 @@ export class World {
     for (let k = 0; k < Math.round(CFG.block / 6); k++) {
       this.addBox(S0 + k * 6 + 3, 11.6, 0.162, 6.15, 0.012, 2.0, 6, [0.05, 0.16, 0.42], 0.5);
       this.addBox(S0 + k * 6 + 3, 13.75, 0.162, 6.15, 0.012, 1.7, 6, [0.30, 0.09, 0.06], 0.5);
+      this.addBox(S0 + k * 6 + 3, 16.6, 0.161, 6.15, 0.01, 3.7, 6, [0.045, 0.10, 0.028], 0.5);      // pelouse
+    }
+    // arbres ronds de la pelouse, et un café à parasols blancs un bloc sur deux
+    for (let i = 0; i < 2; i++) {
+      const ts = S0 + 18 + i * 55 + rng() * 14, th = 2.4 + rng() * 1.2, cw = 3.4 + rng() * 1.4;
+      this.addBox(ts, 16.2, 0.16, 0.3, th + 0.4, 0.3, 6, [0.09, 0.065, 0.045], 0.3);
+      this.addBox(ts, 16.2, 0.16 + th, cw * 0.66, 1.0, cw * 0.66, 7, [0, 0, 0], 0.05);
+      this.addBox(ts, 16.2, 0.16 + th + 0.8, cw, 1.8 + rng(), cw, 7, [0, 0, 0], 0.05);
+      this.addBox(ts + 0.2, 16.3, 0.16 + th + 2.2, cw * 0.6, 1.6, cw * 0.6, 7, [0, 0, 0], 0.05);
+    }
+    if (((b % 2) + 2) % 2 === 1) for (let i = 0; i < 4; i++) {
+      const ts = S0 + 44 + i * 4.2;
+      this.addBox(ts, 16.4, 0.16, 0.06, 2.3, 0.06, 6, [0.5, 0.5, 0.5], 0.2);
+      this.addBox(ts, 16.4, 2.4, 3.0, 0.6, 3.0, 9, [0.86, 0.86, 0.84], 0.35);
+      this.addBox(ts, 16.4, 0.16, 0.8, 0.74, 0.8, 6, [0.10, 0.085, 0.07], 0.2);
     }
 
     // bancs et corbeilles sur la promenade
@@ -1340,13 +1372,15 @@ export class World {
     /* >>> NIVEAUX2 */ if (this.scenario && this.scenario.garees) return this.scenario.garees(out); /* <<< NIVEAUX2 */
     /* >>> MONDES */ if (MX) return MX.parkedNear(this, out); /* <<< MONDES */
     for (let k = Math.floor((p.s - 40) / 6.6); k <= Math.floor((p.s + 1460) / 6.6); k++) {
-      if (hashN(k * 3.17 + 11) > 0.55) continue;
+      const droite = ORIGINAL && (k & 1) === 1;      // AKYAZI : places impaires garées côté mer, dans le sens de la marche
+      if (hashN(k * 3.17 + 11) > (ORIGINAL ? (droite ? 0.72 : 0.96) : 0.55)) continue;
       const s = k * 6.6 + 3.3;
       // >>> CRASH voiture garée arrachée de sa place
       if (this.crash && this.crash.parkedGone.has(k)) continue;
       // <<< CRASH
       if (Math.abs(((s + 240) % 480 + 480) % 480 - 240) < 13) continue;
-      out.push({ s, d: -6.40 + (hashN(k * 1.3) - 0.5) * 0.18, paint: Math.floor(hashN(k * 7.7) * CAR_PAINTS.length), shape: Math.floor(hashN(k * 5.1) * 4) });
+      if (droite && Math.abs(s - Math.round(s / 960) * 960) < 16) continue;
+      out.push({ s, d: (droite ? 6.40 : -6.40) + (hashN(k * 1.3) - 0.5) * 0.18, paint: Math.floor(hashN(k * 7.7) * CAR_PAINTS.length), shape: Math.floor(hashN(k * 5.1) * 4) });
     }
     return out;
   }
@@ -1530,7 +1564,9 @@ export class World {
   // Elles naissent au fond, hors de vue, gardent leurs distances, et ne sortent qu'une fois loin derrière.
   // >>> DOUBLER
   // Peut-on changer de file ici ? Pas pendant un accident, pas près du point d'un niveau (péage, chantier, rond-point, file du carrefour).
-  doublerOK(c, memeAccident = false) {      // memeAccident : se rabattre devant le joueur reste permis quand un accident a lieu ailleurs (voieLibre écarte les épaves proches)
+  doublerOK(c, memeAccident = false) {
+    if (ORIGINAL) return false;      // AKYAZI : la file de droite est une bande de stationnement
+      // memeAccident : se rabattre devant le joueur reste permis quand un accident a lieu ailleurs (voieLibre écarte les épaves proches)
     const cr = this.crash;
     if (cr && (cr.playerDyn || (!memeAccident && cr.bodies.length))) return false;
     const sc = this.scenario;
@@ -1569,7 +1605,7 @@ export class World {
     const dense = this.crash && this.crash.on;
     for (let g = 0; g < 90 && maxSame < p.s + FAR; g++) {
       maxSame += dense ? 22 + rng() * 44 : 42 + rng() * 85;
-      const lane = rng() < 0.5 ? 0 : 1;
+      const lane = ORIGINAL ? 0 : rng() < 0.5 ? 0 : 1;      // AKYAZI : une seule file par sens
       const v = dense ? (lane === 0 ? 20 + rng() * 8 : 16 + rng() * 6) : (lane === 0 ? 15.5 + rng() * 3.5 : 12.5 + rng() * 3.5);
       T.push(this.vehicle(/* >>> ENGINS */ melange( /* <<< ENGINS */ { s: maxSame, d: lane === 0 ? 1.95 : 5.45, lane, v, cur: v, dir: 1, paint: Math.floor(rng() * CAR_PAINTS.length), shape: Math.floor(rng() * 4), wheel: 0 })));
     }
@@ -1597,7 +1633,7 @@ export class World {
       if (Math.abs(c.s - s) < 26 && (c.body || c.dir > 0)) return;
       if (!c.body && c.dir > 0 && c.s >= s && c.s <= p.s + 145) return;
     }
-    const r = this.tailRng, lane = p.d > 3.7 ? 0 : 1;
+    const r = this.tailRng, lane = ORIGINAL ? 0 : p.d > 3.7 ? 0 : 1;
     const v = (crash && crash.on ? (lane ? 16 : 20) : (lane ? 12.5 : 15.5)) + r() * 3.5;
     T.push(this.vehicle({s, d: lane ? 5.45 : 1.95, lane, v, cur: v, dir: 1,
       paint: Math.floor(r() * CAR_PAINTS.length), shape: Math.floor(r() * 4), wheel: 0}));
@@ -1620,7 +1656,7 @@ export class World {
       if (maxSame < A.s0) maxSame = A.s0;
       for (let g = 0; g < 90 && A.nous > 0 && maxSame < p.s + FAR; g++) {
         maxSame += A.nous * (0.7 + r() * 0.9);
-        const lane = r() < 0.5 ? 0 : 1, v = lane === 0 ? 20 + r() * 7 : 16 + r() * 6;
+        const lane = ORIGINAL ? 0 : r() < 0.5 ? 0 : 1, v = lane === 0 ? 20 + r() * 7 : 16 + r() * 6;
         const c = { s: maxSame, d: lane === 0 ? 1.95 : 5.45, lane, v, cur: v, dir: 1, paint: Math.floor(r() * CAR_PAINTS.length), shape: Math.floor(r() * 4), wheel: 0 };
         T.push(this.vehicle(/* >>> ROUTES */ chahut(/* <<< ROUTES */ sc.tirer ? sc.tirer(c, r) : c)));
       }

@@ -55,7 +55,7 @@ export function populate(set,w){
       for(let i=0;i<3;i++)
         hang(set,'koi',s+29+i*4.8,13.96,10.01,-.58,1.03-.117*i,[coral,turquoise,marigold][i]);
     }
-    if(coast||night){
+    if(night){      // AKYAZI : pas de tours de centre-ville derrière le boulevard de la côte
       const ns=night?'1':'0';
       for(const p of [28,92])if(junction(s+p)>43)
         set.at('midtown'+ns,s+p,-97-18*noise(s+p),-.5,.78,1.01+noise(2*s+p)*1.7,1,.1*r);
