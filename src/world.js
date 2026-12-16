@@ -904,12 +904,13 @@ export class World {
       const col = pick(SIVA), trim = pick(AHSAP);
       const acc = rng() < 0.75 ? 0 : 3;
       const pale = col.map(c => c + (0.85 - c) * 0.45);
-      const bati = t < 0.88, blok = t >= 0.50;
+      const bati = t < 0.80, blok = t >= 0.45;
+      const jy = this.curbH(sc);
       if (bati) {
         const fh = blok ? 3.2 : 3.3;
-        const floors = blok ? 5 + Math.floor(rng() * 3) : 4 + Math.floor(rng() * 2);
+        const floors = blok ? 4 + Math.floor(rng() * 2) : 3 + Math.floor(rng() * 2);
         const H = floors * fh + (blok ? 1.0 : 0.9), depth = 14 + rng() * 6;
-        const d0 = blok ? dF - 1.5 : dF;
+        const d0 = dF - 4 - rng() * 4;      // en retrait, derrière son jardin
         const bant = rng() < 0.55 ? trim : WHITE;
         /* >>> CASSE */ this.objet('immeuble', sc, d0); /* <<< CASSE */
         this.addBox(sc, d0 - depth / 2, 0, w, H, depth, blok ? 1 : 0, col, seed, floors, acc);
@@ -928,20 +929,20 @@ export class World {
           }
         } else {
           // bandeau à chaque plancher, puis deux piles de balcons en saillie, vitrés une fois sur deux
-          for (let f = 0; f < floors; f++) this.addBox(sc, dF + 0.42, f * 3.3 + 2.64, w - 1.0, 0.20, 0.95, 6, bant, 0.5);
+          for (let f = 0; f < floors; f++) this.addBox(sc, d0 + 0.42, f * 3.3 + 2.64, w - 1.0, 0.20, 0.95, 6, bant, 0.5);
           const nb = 1 + Math.floor(rng() * 2), iron = [0.05, 0.05, 0.055];
           for (let i = 0; i < nb; i++) {
             const bx = sc + (i - (nb - 1) / 2) * w * 0.46 + (rng() - 0.5) * 1.2, cam = rng() < 0.5;
             for (let f = 1; f < floors; f++) {
               const y = f * 3.3 + 0.62;
-              this.addBox(bx, dF + 0.62, y, 3.2, 0.12, 1.24, 6, WHITE, 0.5);
+              this.addBox(bx, d0 + 0.62, y, 3.2, 0.12, 1.24, 6, WHITE, 0.5);
               if (cam) {
-                this.addBox(bx, dF + 1.20, y + 0.12, 3.2, 1.9, 0.05, 11, [0.30, 0.35, 0.36], 0.2);
-                for (const o of [-1.58, 0, 1.58]) this.addBox(bx + o, dF + 1.21, y + 0.12, 0.07, 1.9, 0.07, 6, trim, 0.5);
+                this.addBox(bx, d0 + 1.20, y + 0.12, 3.2, 1.9, 0.05, 11, [0.30, 0.35, 0.36], 0.2);
+                for (const o of [-1.58, 0, 1.58]) this.addBox(bx + o, d0 + 1.21, y + 0.12, 0.07, 1.9, 0.07, 6, trim, 0.5);
               } else {
-                this.addBox(bx, dF + 1.22, y + 0.12, 3.2, 0.98, 0.04, 10, iron, 0.5);
-                this.addBox(bx - 1.58, dF + 0.62, y + 0.12, 0.04, 0.98, 1.24, 10, iron, 0.5);
-                this.addBox(bx + 1.58, dF + 0.62, y + 0.12, 0.04, 0.98, 1.24, 10, iron, 0.5);
+                this.addBox(bx, d0 + 1.22, y + 0.12, 3.2, 0.98, 0.04, 10, iron, 0.5);
+                this.addBox(bx - 1.58, d0 + 0.62, y + 0.12, 0.04, 0.98, 1.24, 10, iron, 0.5);
+                this.addBox(bx + 1.58, d0 + 0.62, y + 0.12, 0.04, 0.98, 1.24, 10, iron, 0.5);
               }
             }
           }
@@ -979,7 +980,27 @@ export class World {
       }
       // muret pastel, haies, petit palmier de jardin
       const gap = 1.4 + rng() * 1.2, wl = w / 2 - gap - 0.4;
-      const terrasse = bati && rng() < 0.35;
+      const terrasse = false;
+      // AKYAZI : haute haie le long du trottoir, coupée par le portail, et grands arbres du jardin (tronc, deux masses de feuillage)
+      /* >>> CASSE */ this.objet(); /* <<< CASSE */
+      for (const sg of [-1, 1]) {
+        const hl = w / 2 - 1.3;
+        this.addBox(sc + sg * (1.3 + hl / 2), -13.9, jy, hl, 1.7 + rng() * 0.5, 1.1, 7, col, rng());
+        if (rng() < 0.75) {
+          const ts = sc + sg * (w / 2 - 1.5 - rng() * 2), td = -15.6 - rng() * 1.2, th = 3.0 + rng() * 1.6, cw = 3.6 + rng() * 1.6;
+          this.addBox(ts, td, jy, 0.34, th + 0.4, 0.34, 6, [0.09, 0.065, 0.045], 0.3);
+          this.addBox(ts, td, jy + th, cw, 2.6 + rng(), cw, 7, col, rng());
+          this.addBox(ts + 0.3, td - 0.2, jy + th + 2.4, cw * 0.62, 1.8 + rng(), cw * 0.62, 7, col, rng());
+        }
+      }
+      if (!bati) {
+        // café bas et sombre sous sa pergola, comme ceux du boulevard
+        const cw = w * 0.62, sombre = [0.035, 0.032, 0.03];
+        this.addBox(sc, -21.5, 0, cw, 3.1, 7.0, 6, sombre, 0.4);
+        this.addBox(sc, -19.6, 3.1, cw + 1.6, 0.18, 11.5, 6, trim.map(c => c * 0.6), 0.4);
+        for (let k = 0; k < 4; k++) this.addBox(sc - cw / 2 + k * cw / 3, -14.9, jy, 0.14, 3.1 - jy, 0.14, 6, sombre, 0.4);
+        this.addBox(sc, -14.85, 2.55, cw * 0.5, 0.5, 0.08, 6, pick(TABELA), 0.5);
+      }
       if (terrasse) {
         // terrasse de café : parasols crème, tables, chaises, clients assis, bacs de verdure aux deux bouts
         const yc = this.curbH(sc), nt = Math.max(2, Math.floor((w - 3) / 3.6));
@@ -1026,9 +1047,9 @@ export class World {
     const n2 = 1 + (rng() < 0.65 ? 1 : 0);
     for (let i = 0; i < n2; i++) {
       const sc = S0 + (i + 0.2 + rng() * 0.6) * CFG.block / n2;
-      const floors = 6 + Math.floor(rng() * 4);
+      const floors = 4 + Math.floor(rng() * 3);
       const w = 20 + rng() * 12, depth = 16 + rng() * 6, H = floors * 3.2 + 1.0;
-      const dC = -38 - rng() * 12 - depth / 2, c2 = pick(SIVA);
+      const dC = -54 - rng() * 14 - depth / 2, c2 = pick(SIVA);
       this.addBox(sc, dC, 0, w, H, depth, 1, c2, rng(), floors, 0);
       this.addBox(sc, dC, H, w + 1.6, 0.3, depth + 1.6, 6, pick(AHSAP).map(c => c * 0.7), rng());
       this.addBox(sc, dC, H + 0.3, w * 0.8, 0.7, depth * 0.8, 6, pick(KIREMIT), rng());
@@ -1036,7 +1057,7 @@ export class World {
     const n3 = 1 + (rng() < 0.5 ? 1 : 0);
     for (let i = 0; i < n3; i++) {
       const sc = S0 + rng() * CFG.block;
-      const floors = 8 + Math.floor(rng() * 5);
+      const floors = 5 + Math.floor(rng() * 4);
       const w = 22 + rng() * 14, depth = 18 + rng() * 8, H = floors * 3.2 + 1.0;
       const dC = -95 - rng() * 120;
       this.addBox(sc, dC, 0, w, H, depth, 1, pick(SIVA), rng(), floors, 0);
@@ -1096,6 +1117,13 @@ export class World {
   genRight(b) {
     const rng = mulberry32(b * 7127 + 5);
     const S0 = b * CFG.block;
+    // AKYAZI : piste cyclable bleue et piste de marche rouge le long de la promenade
+    /* >>> CASSE */ this.objet(); /* <<< CASSE */
+    for (let k = 0; k < Math.round(CFG.block / 6); k++) {
+      this.addBox(S0 + k * 6 + 3, 11.6, 0.162, 6.15, 0.012, 2.0, 6, [0.05, 0.16, 0.42], 0.5);
+      this.addBox(S0 + k * 6 + 3, 13.75, 0.162, 6.15, 0.012, 1.7, 6, [0.30, 0.09, 0.06], 0.5);
+    }
+
     // bancs et corbeilles sur la promenade
     for (let i = 0; i < 3; i++) {
       const s = S0 + 12 + i * 40 + rng() * 10;
